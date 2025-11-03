@@ -1,0 +1,79 @@
+﻿@model Homework_03.Models.ViewModels.ReportViewModel
+@{
+    ViewBag.Title = "Sales Report";
+
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>Sales Report</h2>
+
+
+<canvas id="salesChart" width="800" height="400"></canvas>
+
+<hr />
+
+
+<h4>Save This Report</h4>
+<form method="post" action="/Report/SaveReport">
+    <input type="text" name="fileName" class="form-control mb-2" placeholder="Enter filename..." required />
+
+    <textarea name="description" class="form-control mb-2" rows="4" placeholder="Enter description..."></textarea>
+
+    <input type="hidden" name="htmlContent" id="htmlContent" />
+    <button type="submit" class="btn btn-primary">Save Report</button>
+</form>
+
+<hr />
+
+
+<h4>Saved Reports</h4>
+<ul class="list-group">
+    @foreach (var file in Model.ArchivedReports ?? new List<string>())
+    {
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+            @file
+            <span>
+                <a href="/Report/Download?fileName=@file" class="btn btn-sm btn-success">Download</a>
+                <a href="/Report/Delete?fileName=@file" class="btn btn-sm btn-danger">Delete</a>
+            </span>
+        </li>
+    }
+</ul>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const chartData = @Html.Raw(Json.Encode(Model.ProductSales));
+
+        const labels = chartData.map(item => item.ProductName);
+        const data = chartData.map(item => item.QuantitySold);
+
+        const ctx = document.getElementById('salesChart').getContext('2d');
+        const salesChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Quantity Sold',
+                    data: data,
+                    backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        
+        document.querySelector("form").addEventListener("submit", function () {
+            document.getElementById("htmlContent").value = document.documentElement.innerHTML;
+        });
+    </script>
+}

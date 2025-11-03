@@ -1,0 +1,209 @@
+﻿@model Homework_03.Models.ViewModels.ReportVM
+
+@{
+    ViewBag.Title = "Reports";
+}
+
+<div class="container-fluid mt-4">
+    <h2 class="text-primary mb-3"><i class="fa fa-chart-column"></i> Reports</h2>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+        </div>
+    }
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <form method="get" class="form-inline">
+                <label class="mr-2">Report</label>
+                <select name="reportType" class="form-control mr-2">
+                    <option value="popular" @(Model.ReportType == "popular" ? "selected" : "")>Popular Products</option>
+                    <option value="sales" @(Model.ReportType == "sales" ? "selected" : "")>Sales Frequency</option>
+                    <option value="customer" @(Model.ReportType == "customer" ? "selected" : "")>Customer Ranking</option>
+                </select>
+                <button type="submit" class="btn btn-primary">Load</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="card mb-4">
+        <div class="card-header bg-light">
+            <strong>Preview</strong>
+        </div>
+        <div class="card-body">
+            <canvas id="reportChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Export -->
+    <div class="card mb-4">
+        <div class="card-header bg-light"><strong>Export</strong></div>
+        <div class="card-body">
+            <form method="post" action="@Url.Action("Export")">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="reportType" value="@Model.ReportType" />
+                <div class="form-row">
+                    <div class="form-group col-md-4">
+                        <label>File name</label>
+                        <input type="text" name="fileName" class="form-control" placeholder="report_name" />
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label>Type</label>
+                        <select name="exportType" class="form-control">
+                            <option value="pdf">PDF</option>
+                            <option value="excel">Excel</option>
+                        </select>
+                    </div>
+                    <div class="form-group col-md-12 mt-3">
+                        <label>Description (optional)</label>
+                        <textarea name="description" class="form-control" rows="3" style="resize:vertical"></textarea>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success"><i class="fa fa-download"></i> Save to Archive</button>
+            </form>
+        </div>
+    </div>
+    <!-- Archive -->
+    <div class="card">
+        <div class="card-header bg-light"><strong>Archive</strong></div>
+        <div class="card-body p-0">
+            <table class="table table-sm mb-0">
+                <thead class="thead-light">
+                    <tr>
+                        <th>File</th>
+                        <th>Description</th>
+                        <th>Created</th>
+                        <th style="width:180px"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.ArchiveWithMeta)
+                    {
+                        var modalId = "editDesc_" + item.FileName.Replace(".", "_");
+                        var modalLabelId = modalId + "_label";
+                        <tr>
+                            <td>@item.FileName</td>
+                            <td>@item.Description</td>
+                            <td>@item.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="text-end">
+                                <a class="btn btn-outline-primary btn-sm"
+                                   href="@Url.Content("~/Reports/Archive/" + item.FileName)"
+                                   download>
+                                    Download
+                                </a>
+
+                                <!-- BS5 trigger -->
+                                <button type="button"
+                                        class="btn btn-outline-info btn-sm"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#@modalId">
+                                    Edit
+                                </button>
+
+                                <form method="post" action="@Url.Action("Delete")" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="file" value="@item.FileName" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+
+                        <!-- Edit Description Modal (Bootstrap 5) -->
+                        <div class="modal fade" id="@modalId" tabindex="-1" aria-labelledby="@modalLabelId" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content">
+                                    <form method="post" action="@Url.Action("EditDescription")">
+                                        @Html.AntiForgeryToken()
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="@modalLabelId">Edit Description</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <input type="hidden" name="file" value="@item.FileName" />
+                                            <div class="mb-3">
+                                                <label class="form-label">Description</label>
+                                                <textarea name="description" class="form-control" rows="4">@item.Description</textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="submit" class="btn btn-primary">Save</button>
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(function(){
+    var ctx = document.getElementById('reportChart').getContext('2d');
+    var type = '@Model.ReportType';
+
+    var labels = [];
+    var series1 = [];
+    var series2 = [];
+if (type === 'popular') {
+    labels = [@Html.Raw(string.Join(",",
+        (Model.PopularProducts ?? Enumerable.Empty<Homework_03.Models.ViewModels.PopularProductReport>())
+        .Select(x => "'" + x.ProductName.Replace("'", "\\'") + "'")))];
+    series1 = [@Html.Raw(string.Join(",",
+        (Model.PopularProducts ?? Enumerable.Empty<Homework_03.Models.ViewModels.PopularProductReport>())
+        .Select(x => x.OrderCount)))];
+}
+else if (type === 'sales') {
+    labels = [@Html.Raw(string.Join(",",
+        (Model.SalesFrequency ?? Enumerable.Empty<Homework_03.Models.ViewModels.SalesFrequencyReport>())
+        .Select(x => "'" + x.OrderDate.ToString("MM-dd") + "'")))];
+    series1 = [@Html.Raw(string.Join(",",
+        (Model.SalesFrequency ?? Enumerable.Empty<Homework_03.Models.ViewModels.SalesFrequencyReport>())
+        .Select(x => x.TotalOrders)))];
+    series2 = [@Html.Raw(string.Join(",",
+        (Model.SalesFrequency ?? Enumerable.Empty<Homework_03.Models.ViewModels.SalesFrequencyReport>())
+        .Select(x => x.TotalQuantity)))];
+}
+else {
+    labels = [@Html.Raw(string.Join(",",
+        (Model.CustomerRanking ?? Enumerable.Empty<Homework_03.Models.ViewModels.CustomerRankingReport>())
+        .Select(x => "'" + x.CustomerName.Replace("'", "\\'") + "'")))];
+    series1 = [@Html.Raw(string.Join(",",
+        (Model.CustomerRanking ?? Enumerable.Empty<Homework_03.Models.ViewModels.CustomerRankingReport>())
+        .Select(x => x.TotalSpent)))];
+}
+
+
+    var config = {
+        type: (type === 'sales') ? 'line' : 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                { label: (type === 'customer') ? 'Total Spent' : (type === 'sales' ? 'Orders' : 'Order Count'), data: series1 },
+                (type === 'sales') ? { label: 'Quantity', data: series2 } : null
+            ].filter(Boolean)
+        },
+        options: { responsive: true, maintainAspectRatio: false, aspectRatio: 2 }
+    };
+
+    new Chart(ctx, config);
+})();
+</script>

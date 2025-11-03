@@ -1,0 +1,109 @@
+﻿@{
+    var appName = "BikeStore";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewBag.Title - @appName</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/Content/site.css" rel="stylesheet" />
+
+    <style>
+        /* Vibrant gradient header */
+        .navbar-custom {
+            background: linear-gradient(90deg, #007bff, #6610f2);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .navbar-custom .nav-link,
+        .navbar-custom .navbar-brand {
+            color: #fff !important;
+            font-weight: 500;
+            transition: 0.3s ease-in-out;
+        }
+        .navbar-custom .nav-link:hover {
+            color: #ffe082 !important;
+        }
+        .active-link {
+            border-bottom: 2px solid #ffe082;
+        }
+
+        /* Body background */
+        body {
+            background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        footer {
+            background: #212529;
+            color: #ccc;
+            text-align: center;
+            padding: 15px 0;
+            margin-top: 40px;
+        }
+
+        .container {
+            animation: fadeIn 0.6s ease;
+        }
+
+        @@keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-custom mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="/Home/Index">@appName</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewBag.Title == "Home" ? "active-link" : "")" href="/Home/Index">
+                            <i class="fa fa-home"></i> Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewBag.Title.Contains("Maintain") ? "active-link" : "")" href="/Maintain/Index">
+                            <i class="fa fa-cog"></i> Maintain
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewBag.Title.Contains("Report") ? "active-link" : "")" href="/Report/Index">
+                            <i class="fa fa-chart-bar"></i> Report
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewBag.Title.Contains("Archive") ? "active-link" : "")" href="/Report/Index?reportType=archive">
+                            <i class="fa fa-archive"></i> Archive
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN BODY -->
+    <main class="container pb-4">
+        @RenderBody()
+    </main>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="container">
+            <small>&copy; @DateTime.Now.Year BikeStore — INF272 Assignment 03</small>
+        </div>
+    </footer>
+
+    <script src="~/Scripts/jquery-3.6.0.min.js"></script>
+    <script src="~/Scripts/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/js/all.min.js"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>
